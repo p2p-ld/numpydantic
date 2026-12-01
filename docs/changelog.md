@@ -2,7 +2,12 @@
 
 ## 2.*
 
-### 2.0.0
+### 2.0.1 - 2026-11-10
+
+This is just a release to finalize the [JOSS Review](https://github.com/openjournals/joss-reviews/issues/11097)
+by incorporating final edits to the paper and to create a release on Zenodo - no changes to the code.
+
+### 2.0.0 - 2026-11-05
 
 2.0 is here baby! 
 The string microsyntax is officially deprecated,
