@@ -310,7 +310,7 @@ which makes indexing and partial use of datasets extraordinarily costly -
 to read a scalar metadata attribute,
 one needs to download the entire dataset,
 which for neuroscientific data often means hundreds of gigabytes[^lindi].
-Backing NWB with linkml arrays and numpydantic
+Backing NWB with LinkML arrays and numpydantic
 allows array backends to be freely swapped,
 and separates metadata from heavier raw array data.
 By decoupling schema, programmatic APIs, and serialization formats
