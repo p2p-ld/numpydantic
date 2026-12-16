@@ -293,15 +293,28 @@ def make_core_schema(
             "dtype": dtype,
         }
     }
-    validate_interface = get_validate_interface(
+    cross_field = _supports_cross_field_validation(handler)
+    lax_validate = get_validate_interface(
         shape,
         dtype,
-        cross_field_validation=_supports_cross_field_validation(handler),
+        cross_field_validation=cross_field,
+        strict=False,
+    )
+    strict_validate = get_validate_interface(
+        shape,
+        dtype,
+        cross_field_validation=cross_field,
+        strict=True,
     )
 
     if source_type is None:
-        return core_schema.with_info_plain_validator_function(
-            validate_interface, serialization=serialization, metadata=metadata
+        return core_schema.lax_or_strict_schema(
+            lax_schema=core_schema.with_info_plain_validator_function(lax_validate),
+            strict_schema=core_schema.with_info_plain_validator_function(
+                strict_validate
+            ),
+            serialization=serialization,
+            metadata=metadata,
         )
 
     if hasattr(source_type, "proxy_for"):
@@ -314,11 +327,19 @@ def make_core_schema(
         )
     else:
         isinstance_schema = core_schema.is_instance_schema(source_type)
-    return core_schema.chain_schema(
-        [
-            isinstance_schema,
-            core_schema.with_info_plain_validator_function(validate_interface),
-        ],
+    return core_schema.lax_or_strict_schema(
+        lax_schema=core_schema.chain_schema(
+            [
+                isinstance_schema,
+                core_schema.with_info_plain_validator_function(lax_validate),
+            ]
+        ),
+        strict_schema=core_schema.chain_schema(
+            [
+                isinstance_schema,
+                core_schema.with_info_plain_validator_function(strict_validate),
+            ]
+        ),
         serialization=serialization,
         metadata=metadata,
     )

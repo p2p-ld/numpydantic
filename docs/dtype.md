@@ -68,6 +68,33 @@ Numpydantic **will not**
 - Attempt to reshape an input array
 - Attempt to change the dtype of an array
 
+### Strict Mode
+
+You can disable input coercion with Pydantic's [strict mode](https://docs.pydantic.dev/latest/concepts/strict_mode/) at the model, field, `TypeAdapter`, or `@validate_call` level using `ConfigDict(strict=True)`, `Field(strict=True)`, `Strict()`, or `strict=True` arguments to validation methods.
+
+In strict mode, Python inputs must already be an array (such as a `numpy.ndarray`, `dask.array.Array`, or `zarr.Array`) or a non-numpy backend specifier (such as an `H5ArrayPath` or `ZarrArrayPath`). Scalars, Python lists and tuples, and arrays of `dict`s for model dtypes are rejected instead of being coerced. JSON validation in strict mode continues to accept JSON arrays and round-trip JSON dictionaries while rejecting JSON scalars.
+
+```{code-cell}
+from typing import Annotated
+import numpy as np
+from pydantic import BaseModel, ConfigDict, Strict, TypeAdapter, validate_call
+from numpydantic import NDArray
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(strict=True)
+    array: NDArray
+
+# StrictModel(array=0) -> raises ValidationError
+# StrictModel(array=[1, 2, 3]) -> raises ValidationError
+StrictModel(array=np.array([1, 2, 3]))
+
+adapter = TypeAdapter(Annotated[NDArray, Strict()])
+
+@validate_call(config=ConfigDict(strict=True))
+def accept_array(array: NDArray) -> NDArray:
+    return array
+```
+
 ## Scalar Dtypes
 
 Python builtin types and numpy types should be handled transparently,

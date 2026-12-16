@@ -106,6 +106,8 @@ class DaskInterface(Interface):
         """
         Try and coerce dicts that should be model objects into the model objects
         """
+        if self.strict and self.mode == "python":
+            return array
         try:
             if issubclass(self.dtype, BaseModel):
                 flat_array = array.reshape(-1)

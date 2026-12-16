@@ -6,7 +6,9 @@ import contextlib
 from typing import Any, Literal
 
 from pydantic import BaseModel, SerializationInfo
+from pydantic_core import to_json
 
+from numpydantic.exceptions import NoMatchError
 from numpydantic.interface.interface import Interface, JsonDict
 from numpydantic.interface.typing import ConstructorSpec, InterfaceTyping
 
@@ -128,6 +130,11 @@ class NumpyInterface(Interface):
         in :meth:`.check`
         """
         if not isinstance(array, ndarray):
+            if self.strict and self.mode == "python":
+                raise NoMatchError(
+                    "In strict mode, expected numpy.ndarray, "
+                    f"got {type(array).__name__}"
+                )
             array = np.array(array)
 
         try:
@@ -137,11 +144,19 @@ class NumpyInterface(Interface):
             # other coercion when e.g. deserializing from JSON should go
             # in the JSONDict object's deserialization methods.
             if (
-                issubclass(self.dtype, BaseModel)
+                not (self.strict and self.mode == "python")
+                and issubclass(self.dtype, BaseModel)
                 and len(array) > 0
                 and isinstance(array.flat[0], dict)
             ):
-                array = np.vectorize(lambda x: self.dtype(**x))(array)
+                if self.strict:
+                    array = np.vectorize(
+                        lambda x: self.dtype.model_validate_json(
+                            to_json(x), strict=True
+                        )
+                    )(array)
+                else:
+                    array = np.vectorize(lambda x: self.dtype(**x))(array)
         except TypeError:
             # fine, dtype isn't a type
             pass
