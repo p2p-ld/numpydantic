@@ -239,11 +239,17 @@ class Interface(ABC, Generic[T]):
     into static constructor inference.
     """
 
+    strict: bool = False
+    mode: str = "python"
+
     def __init__(
         self,
         shape: ShapeType = Any,
         dtype: DtypeType = Any,
         typevar_sizes: Mapping[str, int] | None = None,
+        *,
+        strict: bool = False,
+        mode: str = "python",
     ) -> None:
         """
         Args:
@@ -251,10 +257,14 @@ class Interface(ABC, Generic[T]):
             dtype: The dtype to validate against
             typevar_sizes: Sizes that the shape typevars in ``shape``
                 already have, by name, e.g. from other fields of the same model
+            strict: Whether strict validation mode is active
+            mode: Pydantic validation mode (``"python"`` or ``"json"``)
         """
         self.shape = shape
         self.dtype = dtype
         self.typevar_sizes = typevar_sizes
+        self.strict = strict
+        self.mode = mode
 
     def validate(self, array: Any) -> T:
         """
@@ -330,6 +340,20 @@ class Interface(ABC, Generic[T]):
         unpack mark, check for validity, warn if not,
         and try to continue with validation
         """
+        if (
+            self.strict
+            and self.mode == "python"
+            and isinstance(array, dict)
+            and (
+                not isinstance(self.input_types, (tuple, list))
+                or dict not in self.input_types
+            )
+        ):
+            raise NoMatchError(
+                "In strict mode, cannot deserialize dict input for "
+                f"{self.__class__.__name__}"
+            )
+
         if isinstance(marked_array := MarkedJson.try_cast(array), MarkedJson):
             try:
                 marked_array.interface.is_valid(self.__class__, raise_on_error=True)
